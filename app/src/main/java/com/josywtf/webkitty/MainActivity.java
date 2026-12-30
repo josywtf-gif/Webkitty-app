@@ -1,6 +1,5 @@
 package com.josywtf.webkitty;
 
-import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -10,8 +9,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.*;
 import android.view.Gravity;
 import android.view.View;
@@ -22,11 +19,7 @@ import java.net.InetAddress;
 import java.util.Collections;
 import java.util.List;
 
-public final class MainActivity extends Activity {
-    private static final int BG = 0xff0b0d13, CARD = 0xff191e2a, BORDER = 0xff30384a;
-    private static final int TEXT = 0xfff4f6fb, MUTED = 0xffaeb9cb;
-    private static final int CONTROL = 0xff252d3e, SELECTED = 0xff2a406a, ACCENT = 0xff9dbbff;
-    private static final int BLUE = 0xff3469dd, GREEN = 0xff75e3b4, RED = 0xffffb3ae;
+public final class MainActivity extends StyledActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView status, address, siteHint;
     private Button toggle, copy, selector;
@@ -43,28 +36,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        getWindow().getDecorView().setSystemUiVisibility(0);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(BG);
-        scroll.setClipToPadding(false);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setClipChildren(false);
-        root.setClipToPadding(false);
-        root.setPadding(dp(20),dp(20),dp(20),dp(24));
-        scroll.addView(root,new ScrollView.LayoutParams(-1,-2));
-        setContentView(scroll);
-        scroll.setOnApplyWindowInsetsListener((v,insets) -> {
-            root.setPadding(dp(20)+insets.getSystemWindowInsetLeft(),
-                    dp(20)+insets.getSystemWindowInsetTop(),
-                    dp(20)+insets.getSystemWindowInsetRight(),
-                    dp(24)+insets.getSystemWindowInsetBottom());
-            return insets;
-        });
-        scroll.requestApplyInsets();
+        LinearLayout root = createScreen();
 
         add(root, text("WebKitty", 30, TEXT, true), 4);
         add(root, text("Локальный сервер", 15, MUTED, false), 20);
@@ -98,14 +70,9 @@ public final class MainActivity extends Activity {
         copy = button("Копировать адрес",CONTROL,TEXT,15);
         add(addressCard,copy,0);
 
-        LinearLayout guide = card();
-        add(root,guide,14);
-        add(guide,text("Как подключиться",20,TEXT,true),16);
-        add(guide,step("1","Подключите смартфон и PS4 к одной сети Wi-Fi."),14);
-        add(guide,step("2","Выберите сайт и нажмите «Запустить сервер»."),14);
-        add(guide,step("3","Откройте браузер PS4 и введите адрес из приложения."),14);
-        add(guide,step("4","Добавьте страницу в закладки через меню OPTIONS."),14);
-        add(guide,step("5","Если сайт поддерживает автономное кеширование, используйте его встроенную функцию сохранения. Закладка сама по себе не сохраняет сайт."),0);
+        Button instructions = button("Инструкции (обязательно!)",CONTROL,ACCENT,16);
+        add(root,instructions,14);
+        instructions.setOnClickListener(v -> startActivity(new Intent(this,InstructionsActivity.class)));
         add(root,text("Интернет для раздачи встроенных файлов не нужен. Используйте доверенную локальную сеть.",13,MUTED,false),0);
 
         try {
@@ -235,65 +202,4 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private LinearLayout card() {
-        LinearLayout v=new LinearLayout(this);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.setPadding(dp(18),dp(18),dp(18),dp(18));
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xff1d2330,CARD});
-        bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(1),BORDER);
-        v.setBackground(bg);
-        v.setElevation(dp(6));
-        return v;
-    }
-    private View step(String number,String description) {
-        LinearLayout row=new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.TOP);
-        TextView circle=text(number,13,0xffd5e4ff,true);
-        circle.setGravity(Gravity.CENTER);
-        circle.setBackground(shape(SELECTED,0,20));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(28),dp(28));
-        lp.rightMargin=dp(12);
-        row.addView(circle,lp);
-        TextView body=text(description,15,TEXT,false);
-        body.setLineSpacing(dp(2),1f);
-        row.addView(body,new LinearLayout.LayoutParams(0,-2,1f));
-        return row;
-    }
-    private GradientDrawable shape(int color,int border,int radius) {
-        GradientDrawable d=new GradientDrawable();
-        d.setColor(color); d.setCornerRadius(dp(radius));
-        if (border!=0) d.setStroke(dp(1),border);
-        return d;
-    }
-    private RippleDrawable ripple(int color,int radius) {
-        return new RippleDrawable(ColorStateList.valueOf(0x33ffffff),
-                shape(color,0,radius),shape(Color.WHITE,0,radius));
-    }
-    private Button button(String label,int color,int textColor,int size) {
-        Button b=new Button(this);
-        b.setText(label); b.setTextColor(textColor); b.setTextSize(size);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setAllCaps(false);
-        b.setMinHeight(dp(52)); b.setMinimumHeight(dp(52));
-        b.setPadding(dp(14),dp(12),dp(14),dp(12));
-        b.setStateListAnimator(null);
-        b.setBackgroundTintList(null);
-        b.setBackground(ripple(color,16));
-        b.setElevation(dp(2));
-        return b;
-    }
-    private TextView text(String value,int size,int color,boolean bold) {
-        TextView t=new TextView(this);
-        t.setText(value);t.setTextSize(size);t.setTextColor(color);
-        if (bold)t.setTypeface(Typeface.DEFAULT_BOLD);
-        return t;
-    }
-    private void add(LinearLayout parent,View child,int margin) {
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-        lp.bottomMargin=dp(margin);parent.addView(child,lp);
-    }
-    private int dp(int n) { return (int)(n*getResources().getDisplayMetrics().density+0.5f); }
 }
