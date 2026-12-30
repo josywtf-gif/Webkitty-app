@@ -19,6 +19,8 @@ jobs:
           gradle-version: '8.9'
       - name: Prepare embedded website
         run: bash scripts/prepare-site.sh
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build
