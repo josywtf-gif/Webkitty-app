@@ -28,14 +28,14 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WebKitty-1.0.2
+          name: WebKitty-1.0.3
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v1.0.2-beta.1 >/dev/null 2>&1; then
-            cp app/build/outputs/apk/debug/app-debug.apk WebKitty-1.0.2-beta.1.apk
-            gh release create v1.0.2-beta.1 WebKitty-1.0.2-beta.1.apk --target "$GITHUB_SHA" --prerelease --title "WebKitty 1.0.2 beta 1" --notes "Обновлённый интерфейс, каталог встроенных сайтов и отдельные диапазоны портов. Проверка на реальной PS4 ещё не выполнена. APK подписан отладочным ключом."
+          if ! gh release view v1.0.3-beta.1 >/dev/null 2>&1; then
+            cp app/build/outputs/apk/debug/app-debug.apk WebKitty-1.0.3-beta.1.apk
+            gh release create v1.0.3-beta.1 WebKitty-1.0.3-beta.1.apk --target "$GITHUB_SHA" --prerelease --title "WebKitty 1.0.3 beta 1" --notes "Единый стиль интерфейса и второй встроенный сайт PS4WebKit 5.05–14.02. Оба сайта работают из файлов APK без подключения к GitHub. Проверка на реальной PS4 ещё не выполнена. APK подписан отладочным ключом."
           fi
