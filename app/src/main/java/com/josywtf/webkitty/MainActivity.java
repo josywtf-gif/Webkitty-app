@@ -1,7 +1,7 @@
 package com.josywtf.webkitty;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -9,11 +9,14 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.*;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.*;
 import java.net.InetAddress;
 import java.util.Collections;
@@ -22,6 +25,7 @@ import java.util.List;
 public final class MainActivity extends Activity {
     private static final int BG = 0xff0b0d13, CARD = 0xff191e2a, BORDER = 0xff30384a;
     private static final int TEXT = 0xfff4f6fb, MUTED = 0xffaeb9cb;
+    private static final int CONTROL = 0xff252d3e, SELECTED = 0xff2a406a, ACCENT = 0xff9dbbff;
     private static final int BLUE = 0xff3469dd, GREEN = 0xff75e3b4, RED = 0xffffb3ae;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView status, address, siteHint;
@@ -30,6 +34,9 @@ public final class MainActivity extends Activity {
     private SiteCatalog.Site selected;
     private long pendingUntil;
     private boolean previousActive;
+    private final Runnable resetCopyLabel = () -> {
+        if (copy != null) copy.setText("Копировать адрес");
+    };
     private final Runnable refresh = new Runnable() {
         @Override public void run() { render(); handler.postDelayed(this, 500); }
     };
@@ -72,7 +79,7 @@ public final class MainActivity extends Activity {
         serverCard.addView(status,pill);
 
         add(serverCard,text("Сайт",13,MUTED,true),6);
-        selector = button("Выбрать сайт",0xff252d3e,TEXT,16);
+        selector = button("Выбрать сайт",CONTROL,TEXT,16);
         selector.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         add(serverCard,selector,6);
         siteHint = text("Выберите сайт перед запуском",12,MUTED,false);
@@ -86,8 +93,9 @@ public final class MainActivity extends Activity {
         address = text("Запустите сервер",21,TEXT,true);
         address.setTypeface(Typeface.MONOSPACE);
         address.setTextIsSelectable(true);
+        address.setHighlightColor(SELECTED);
         add(addressCard,address,12);
-        copy = button("Копировать адрес",0xff252d3e,TEXT,15);
+        copy = button("Копировать адрес",CONTROL,TEXT,15);
         add(addressCard,copy,0);
 
         LinearLayout guide = card();
@@ -111,7 +119,9 @@ public final class MainActivity extends Activity {
             String u = LocalServerService.url;
             if (u.isEmpty()) return;
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("WebKitty",u));
-            Toast.makeText(this,"Адрес скопирован",Toast.LENGTH_SHORT).show();
+            copy.setText("Адрес скопирован");
+            handler.removeCallbacks(resetCopyLabel);
+            handler.postDelayed(resetCopyLabel, 1600);
         });
         toggle.setOnClickListener(v -> {
             pendingUntil = SystemClock.elapsedRealtime()+1200;
@@ -130,25 +140,67 @@ public final class MainActivity extends Activity {
 
     private void chooseSite() {
         if (LocalServerService.active || SystemClock.elapsedRealtime() < pendingUntil || sites.isEmpty()) return;
-        String[] names = new String[sites.size()];
-        int current = 0;
-        for (int i=0;i<sites.size();i++) {
-            names[i]=sites.get(i).name;
-            if (sites.get(i).id.equals(selected.id)) current=i;
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        ScrollView viewport = new ScrollView(this);
+        viewport.setBackground(shape(CARD,BORDER,22));
+        viewport.setClipToOutline(true);
+        viewport.setVerticalScrollBarEnabled(false);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18),dp(18),dp(18),dp(18));
+        viewport.addView(panel,new ScrollView.LayoutParams(-1,-2));
+        add(panel,text("Выберите сайт",20,TEXT,true),6);
+        add(panel,text("Встроенных сайтов: "+sites.size(),13,MUTED,false),16);
+
+        for (SiteCatalog.Site site : sites) {
+            boolean checked = selected != null && site.id.equals(selected.id);
+            RadioButton row = new RadioButton(this);
+            row.setText(site.name);
+            row.setTextSize(16);
+            row.setTextColor(TEXT);
+            row.setTypeface(checked ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            row.setButtonTintList(ColorStateList.valueOf(checked ? ACCENT : MUTED));
+            row.setChecked(checked);
+            row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            row.setMinHeight(dp(56));
+            row.setPadding(dp(12),dp(10),dp(12),dp(10));
+            row.setCompoundDrawablePadding(dp(8));
+            row.setBackground(ripple(checked ? SELECTED : CONTROL,16));
+            add(panel,row,8);
+            row.setOnClickListener(v -> {
+                if (!LocalServerService.active) {
+                    selected=site;
+                    getSharedPreferences("server",MODE_PRIVATE).edit().putString("site",selected.id).apply();
+                    render();
+                }
+                dialog.dismiss();
+            });
         }
-        new AlertDialog.Builder(this).setTitle("Выберите сайт")
-                .setSingleChoiceItems(names,current,(dialog,which)->{
-                    if (!LocalServerService.active) {
-                        selected=sites.get(which);
-                        getSharedPreferences("server",MODE_PRIVATE).edit().putString("site",selected.id).apply();
-                        render();
-                    }
-                    dialog.dismiss();
-                }).setNegativeButton("Отмена",null).show();
+
+        Button cancel = button("Отмена",CONTROL,ACCENT,15);
+        cancel.setElevation(0);
+        add(panel,cancel,0);
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        dialog.setContentView(viewport);
+        dialog.setCanceledOnTouchOutside(true);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(0.55f);
+        }
+        dialog.show();
+        if (window != null) {
+            int available = getWindow().getDecorView().getWidth();
+            if (available <= 0) available = getResources().getDisplayMetrics().widthPixels;
+            window.setLayout(Math.min(dp(480),Math.max(dp(1),available-dp(40))),-2);
+        }
     }
 
     @Override protected void onResume() { super.onResume(); handler.removeCallbacks(refresh); handler.post(refresh); }
     @Override protected void onPause() { handler.removeCallbacks(refresh); super.onPause(); }
+    @Override protected void onDestroy() { handler.removeCallbacks(resetCopyLabel); super.onDestroy(); }
 
     private void render() {
         boolean active=LocalServerService.active;
@@ -201,7 +253,7 @@ public final class MainActivity extends Activity {
         row.setGravity(Gravity.TOP);
         TextView circle=text(number,13,0xffd5e4ff,true);
         circle.setGravity(Gravity.CENTER);
-        circle.setBackground(shape(0xff2a406a,0,20));
+        circle.setBackground(shape(SELECTED,0,20));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(28),dp(28));
         lp.rightMargin=dp(12);
         row.addView(circle,lp);
