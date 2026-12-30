@@ -92,7 +92,10 @@ final class StaticServer implements Closeable {
             path = path.substring(1);
             if (path.isEmpty() || path.endsWith("/")) path += sizes.containsKey(path + "index.html") ? "index.html" : "index.htm";
             else if (!sizes.containsKey(path) && (sizes.containsKey(path + "/index.html") || sizes.containsKey(path + "/index.htm"))) {
-                String redirect = "HTTP/1.1 302 Found\r\nLocation: " + parts[1].split("\\?",2)[0] + "/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                String raw = parts[1];
+                int q = raw.indexOf('?');
+                String location = q < 0 ? raw + "/" : raw.substring(0,q) + "/" + raw.substring(q);
+                String redirect = "HTTP/1.1 302 Found\r\nLocation: " + location + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
                 out.write(redirect.getBytes(StandardCharsets.US_ASCII)); out.flush(); return;
             }
             Long size = sizes.get(path);

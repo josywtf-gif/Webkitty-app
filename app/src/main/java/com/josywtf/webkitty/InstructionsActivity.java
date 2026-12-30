@@ -8,6 +8,8 @@ import android.webkit.*;
 import android.widget.*;
 import java.io.*;
 import java.util.Collections;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 public final class InstructionsActivity extends StyledActivity {
@@ -15,8 +17,8 @@ public final class InstructionsActivity extends StyledActivity {
     private static final String HOME = "https://" + HOST + "/WebKitty-guide-final.html";
     private static final String RAR = "files/PS4-Avatar.rar";
     private static final int SAVE_RAR = 41;
-    private static final Set<String> PAGES = Set.of("WebKitty-guide-final.html","avatar.html",
-            "network-install.html","profile.html","sources.html","sources-old.html","yota-dns.html");
+    private static final Set<String> PAGES = new HashSet<>(Arrays.asList("WebKitty-guide-final.html","avatar.html",
+            "network-install.html","profile.html","sources.html","sources-old.html","yota-dns.html"));
     private WebView web;
 
     @SuppressLint("SetJavaScriptEnabled")

@@ -35,6 +35,8 @@ def localize(m):
         target = root / path
         if target.is_file() or (target.is_dir() and (target / "index.html").is_file()):
             link = "/" + parsed.path.lstrip("/")
+            if target.is_file():
+                link = link.rstrip("/")
             if parsed.query:
                 link += "?" + parsed.query
             if parsed.fragment:
