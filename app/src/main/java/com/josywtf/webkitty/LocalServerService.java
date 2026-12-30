@@ -5,10 +5,10 @@ import android.os.*;
 import java.net.InetAddress;
 
 public final class LocalServerService extends Service {
-    static final int PORT = 8080;
     static volatile String status = "Сервер остановлен";
     static volatile String url = "";
     static volatile boolean active;
+    static volatile String siteId = "";
     private StaticServer server;
     private boolean stopped;
     private InetAddress boundAddress;
@@ -38,20 +38,29 @@ public final class LocalServerService extends Service {
         startForeground(1, notification("Запуск сервера"));
         InetAddress ip = Lan.address(this);
         if (ip == null) { status = "Подключитесь к Wi-Fi"; stopSelf(); return START_NOT_STICKY; }
-        int preferredPort = getSharedPreferences("server", MODE_PRIVATE).getInt("port", PORT);
+        final SiteCatalog.Site site;
+        try {
+            site = SiteCatalog.selected(this, SiteCatalog.load(this));
+            siteId = site.id;
+        } catch (java.io.IOException e) {
+            status = "Ошибка каталога сайтов: " + e.getMessage();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        int preferredPort = getSharedPreferences("server", MODE_PRIVATE).getInt(site.portKey(), site.firstPort);
         new Thread(() -> {
             StaticServer local = null;
             try {
-                local = new StaticServer(getAssets(), ip, preferredPort);
+                local = new StaticServer(getAssets(), site, ip, preferredPort);
                 synchronized (this) {
                     if (stopped) { local.close(); return; }
                     server = local;
                     boundAddress = ip;
                     int actualPort = local.port();
-                    getSharedPreferences("server", MODE_PRIVATE).edit().putInt("port", actualPort).apply();
+                    getSharedPreferences("server", MODE_PRIVATE).edit().putInt(site.portKey(), actualPort).apply();
                     url = "http://" + ip.getHostAddress() + ":" + actualPort + "/";
                     status = "Сервер запущен";
-                    nm.notify(1, notification(url));
+                    nm.notify(1, notification(site.name + " • " + url));
                 }
                 main.post(checkNetwork);
                 local.serve();
@@ -79,8 +88,9 @@ public final class LocalServerService extends Service {
             if (server != null) server.close();
             server = null;
             boundAddress = null;
-            active = false;
             url = "";
+            siteId = "";
+            active = false;
             if (status.equals("Сервер запущен") || status.equals("Запуск…")) status = "Сервер остановлен";
         }
         main.removeCallbacksAndMessages(null);

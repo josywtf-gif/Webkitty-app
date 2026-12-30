@@ -8,28 +8,30 @@ import java.util.concurrent.*;
 
 final class StaticServer implements Closeable {
     private final AssetManager assets;
+    private final String assetRoot;
     private final Map<String, Long> sizes = new HashMap<>();
     private final ServerSocket listener;
     private final Set<Socket> clients = ConcurrentHashMap.newKeySet();
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(4, 4, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(64));
     private volatile boolean closed;
-    StaticServer(AssetManager assets, InetAddress address, int port) throws IOException {
+    StaticServer(AssetManager assets, SiteCatalog.Site site, InetAddress address, int port) throws IOException {
         this.assets = assets;
+        this.assetRoot = site.root();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(
-                assets.open("site-index.tsv"), StandardCharsets.UTF_8))) {
+                assets.open(site.index()), StandardCharsets.UTF_8))) {
             for (String line; (line = r.readLine()) != null;) {
                 int i = line.indexOf('\t');
                 if (i > 0) sizes.put(line.substring(i + 1), Long.parseLong(line.substring(0, i)));
             }
         }
         if (!sizes.containsKey("index.html")) throw new IOException("Сайт отсутствует");
-        listener = bindAvailable(address, port);
+        listener = bindAvailable(address, site.firstPort, port);
     }
-    private static ServerSocket bindAvailable(InetAddress address, int preferred) throws IOException {
-        int start = preferred >= 8080 && preferred <= 8090 ? preferred : 8080;
+    private static ServerSocket bindAvailable(InetAddress address, int firstPort, int preferred) throws IOException {
+        int start = preferred >= firstPort && preferred <= firstPort + 10 ? preferred : firstPort;
         for (int attempt = 0; attempt < 11; attempt++) {
-            int port = 8080 + (start - 8080 + attempt) % 11;
+            int port = firstPort + (start - firstPort + attempt) % 11;
             ServerSocket socket = new ServerSocket();
             try {
                 socket.setReuseAddress(true);
@@ -40,7 +42,7 @@ final class StaticServer implements Closeable {
                 if (!(e instanceof BindException) && !String.valueOf(e.getMessage()).contains("EADDRINUSE")) throw e;
             }
         }
-        throw new IOException("Все порты 8080–8090 заняты");
+        throw new IOException("Все порты " + firstPort + "–" + (firstPort + 10) + " заняты");
     }
     int port() { return listener.getLocalPort(); }
     void serve() throws IOException {
@@ -91,7 +93,7 @@ final class StaticServer implements Closeable {
             if (path.isEmpty() || path.endsWith("/")) path += "index.html";
             Long size = sizes.get(path);
             if (size == null) { error(out, 404, "Not Found"); return; }
-            try (InputStream asset = assets.open("site/" + path, AssetManager.ACCESS_STREAMING)) {
+            try (InputStream asset = assets.open(assetRoot + path, AssetManager.ACCESS_STREAMING)) {
                 header(out, 200, "OK", mime(path), size);
                 if (!head) {
                     byte[] buf = new byte[32768];
