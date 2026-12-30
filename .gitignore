@@ -1,0 +1,5 @@
+.gradle/
+**/build/
+local.properties
+app/src/main/assets/site/
+app/src/main/assets/site-index.tsv
