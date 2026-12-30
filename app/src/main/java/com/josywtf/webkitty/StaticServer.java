@@ -90,7 +90,14 @@ final class StaticServer implements Closeable {
                 }
             } catch (Exception e) { error(out, 400, "Bad Request"); return; }
             path = path.substring(1);
-            if (path.isEmpty() || path.endsWith("/")) path += "index.html";
+            if (path.isEmpty() || path.endsWith("/")) path += sizes.containsKey(path + "index.html") ? "index.html" : "index.htm";
+            else if (!sizes.containsKey(path) && (sizes.containsKey(path + "/index.html") || sizes.containsKey(path + "/index.htm"))) {
+                String raw = parts[1];
+                int q = raw.indexOf('?');
+                String location = q < 0 ? raw + "/" : raw.substring(0,q) + "/" + raw.substring(q);
+                String redirect = "HTTP/1.1 302 Found\r\nLocation: " + location + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                out.write(redirect.getBytes(StandardCharsets.US_ASCII)); out.flush(); return;
+            }
             Long size = sizes.get(path);
             if (size == null) { error(out, 404, "Not Found"); return; }
             try (InputStream asset = assets.open(assetRoot + path, AssetManager.ACCESS_STREAMING)) {
@@ -115,7 +122,7 @@ final class StaticServer implements Closeable {
     private static String mime(String path) {
         String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         switch (ext) {
-            case "html": return "text/html; charset=utf-8";
+            case "html": case "htm": return "text/html; charset=utf-8";
             case "js": case "mjs": return "application/javascript; charset=utf-8";
             case "css": return "text/css; charset=utf-8";
             case "manifest": case "appcache": return "text/cache-manifest; charset=utf-8";
