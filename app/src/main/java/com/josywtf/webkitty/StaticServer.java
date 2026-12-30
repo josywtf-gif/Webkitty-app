@@ -24,10 +24,25 @@ final class StaticServer implements Closeable {
             }
         }
         if (!sizes.containsKey("index.html")) throw new IOException("Сайт отсутствует");
-        listener = new ServerSocket();
-        try { listener.setReuseAddress(true); listener.bind(new InetSocketAddress(address, port), 32); }
-        catch (IOException e) { listener.close(); throw e; }
+        listener = bindAvailable(address, port);
     }
+    private static ServerSocket bindAvailable(InetAddress address, int preferred) throws IOException {
+        int start = preferred >= 8080 && preferred <= 8090 ? preferred : 8080;
+        for (int attempt = 0; attempt < 11; attempt++) {
+            int port = 8080 + (start - 8080 + attempt) % 11;
+            ServerSocket socket = new ServerSocket();
+            try {
+                socket.setReuseAddress(true);
+                socket.bind(new InetSocketAddress(address, port), 32);
+                return socket;
+            } catch (IOException e) {
+                try { socket.close(); } catch (IOException ignored) {}
+                if (!(e instanceof BindException) && !String.valueOf(e.getMessage()).contains("EADDRINUSE")) throw e;
+            }
+        }
+        throw new IOException("Все порты 8080–8090 заняты");
+    }
+    int port() { return listener.getLocalPort(); }
     void serve() throws IOException {
         while (!closed) {
             Socket s = listener.accept();

@@ -68,7 +68,7 @@ public final class MainActivity extends Activity {
         status.setText(LocalServerService.status);
         status.setTextColor(u.isEmpty() ? 0xffb0b0b0 : 0xff69d69b);
         InetAddress ip = Lan.address(this);
-        address.setText(!u.isEmpty() ? u : ip == null ? "Wi-Fi не подключён" : "http://" + ip.getHostAddress() + ":8080/");
+        address.setText(!u.isEmpty() ? u : ip == null ? "Wi-Fi не подключён" : active ? "Определение адреса…" : "Запустите сервер");
         copy.setEnabled(!u.isEmpty());
         toggle.setText(active ? "Остановить сервер" : "Запустить сервер");
         toggle.setEnabled(SystemClock.elapsedRealtime() >= pendingUntil && (active || ip != null));

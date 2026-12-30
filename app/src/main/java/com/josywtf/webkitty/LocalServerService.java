@@ -11,12 +11,13 @@ public final class LocalServerService extends Service {
     static volatile boolean active;
     private StaticServer server;
     private boolean stopped;
+    private InetAddress boundAddress;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable checkNetwork = new Runnable() {
         @Override public void run() {
             if (stopped) return;
             InetAddress ip = Lan.address(LocalServerService.this);
-            if (active && !url.isEmpty() && (ip == null || !url.equals("http://" + ip.getHostAddress() + ":" + PORT + "/"))) {
+            if (active && !url.isEmpty() && !java.util.Objects.equals(ip, boundAddress)) {
                 status = "Сеть изменилась. Запустите сервер снова.";
                 stopSelf();
                 return;
@@ -37,14 +38,18 @@ public final class LocalServerService extends Service {
         startForeground(1, notification("Запуск сервера"));
         InetAddress ip = Lan.address(this);
         if (ip == null) { status = "Подключитесь к Wi-Fi"; stopSelf(); return START_NOT_STICKY; }
+        int preferredPort = getSharedPreferences("server", MODE_PRIVATE).getInt("port", PORT);
         new Thread(() -> {
             StaticServer local = null;
             try {
-                local = new StaticServer(getAssets(), ip, PORT);
+                local = new StaticServer(getAssets(), ip, preferredPort);
                 synchronized (this) {
                     if (stopped) { local.close(); return; }
                     server = local;
-                    url = "http://" + ip.getHostAddress() + ":" + PORT + "/";
+                    boundAddress = ip;
+                    int actualPort = local.port();
+                    getSharedPreferences("server", MODE_PRIVATE).edit().putInt("port", actualPort).apply();
+                    url = "http://" + ip.getHostAddress() + ":" + actualPort + "/";
                     status = "Сервер запущен";
                     nm.notify(1, notification(url));
                 }
@@ -73,6 +78,7 @@ public final class LocalServerService extends Service {
             stopped = true;
             if (server != null) server.close();
             server = null;
+            boundAddress = null;
             active = false;
             url = "";
             if (status.equals("Сервер запущен") || status.equals("Запуск…")) status = "Сервер остановлен";
