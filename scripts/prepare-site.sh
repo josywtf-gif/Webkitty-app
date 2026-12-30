@@ -37,7 +37,7 @@ import hashlib
 import re
 import shutil
 ps4root = root.parent.parent / "ps4webkit" / "content"
-ps4files = sorted(p for p in ps4root.rglob("*") if p.is_file())
+ps4files = sorted((p for p in ps4root.rglob("*") if p.is_file()), key=lambda p: p.relative_to(ps4root).as_posix())
 assert len(ps4files) == 97, "Unexpected PS4WebKit file count"
 ps4digest = hashlib.sha256()
 for p in ps4files:
