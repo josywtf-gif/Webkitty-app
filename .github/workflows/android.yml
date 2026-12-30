@@ -25,17 +25,35 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Build
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify packaged offline resources
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          apk = Path("app/build/outputs/apk/debug/app-debug.apk")
+          with ZipFile(apk) as z:
+              names = set(z.namelist())
+              for site in ("webkitty","ps4webkit","akella","snejka"):
+                  assert f"assets/sites/{site}/content/index.html" in names
+                  index = z.read(f"assets/sites/{site}/index.tsv").decode()
+                  for line in index.splitlines():
+                      size, path = line.split("\t", 1)
+                      assert z.getinfo(f"assets/sites/{site}/content/{path}").file_size == int(size), (site, path)
+              for page in ("WebKitty-guide-final.html","avatar.html","network-install.html","profile.html","sources.html","sources-old.html","yota-dns.html","files/PS4-Avatar.rar"):
+                  assert "assets/guide/" + page in names, page
+          print("APK bytes:", apk.stat().st_size)
+          PY
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WebKitty-1.0.4
+          name: WebKitty-1.0.5
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish test release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v1.0.4-beta.1 >/dev/null 2>&1; then
-            cp app/build/outputs/apk/debug/app-debug.apk WebKitty-1.0.4-beta.1.apk
-            gh release create v1.0.4-beta.1 WebKitty-1.0.4-beta.1.apk --target "$GITHUB_SHA" --prerelease --title "WebKitty 1.0.4 beta 1" --notes "Третий встроенный сайт Akella 5.05–14.02 и интерактивный экран инструкций. Три сайта раздаются из APK без подключения к GitHub. Проверка на реальной PS4 ещё не выполнена. APK подписан отладочным ключом."
+          if ! gh release view v1.0.5-beta.1 >/dev/null 2>&1; then
+            cp app/build/outputs/apk/debug/app-debug.apk WebKitty-1.0.5-beta.1.apk
+            gh release create v1.0.5-beta.1 WebKitty-1.0.5-beta.1.apk --target "$GITHUB_SHA" --prerelease --title "WebKitty 1.0.5 beta 1" --notes "Четыре встроенных сайта и офлайн-справочник с локальными переходами и архивом аватаров. Snejka содержит локальные копии PS4-хостов; внешние сайты требуют интернета. Проверка на реальной PS4 ещё не выполнена. APK подписан отладочным ключом."
           fi

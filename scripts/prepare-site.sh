@@ -33,6 +33,8 @@ git -C "$tmp/akella" checkout --detach FETCH_HEAD
 test "$(git -C "$tmp/akella" rev-parse HEAD)" = "$akella_commit"
 mkdir -p "$assets/sites/akella/content"
 git -C "$tmp/akella" archive HEAD README.md dispatcher.html index.html ps4.appcache ran style.css | tar -x -C "$assets/sites/akella/content"
+bash scripts/prepare-snejka.sh "$assets/sites/snejka/content" "$tmp/snejka"
+python3 scripts/prepare-guide.py
 python3 - <<'PY'
 from pathlib import Path
 root = Path("app/src/main/assets/sites/webkitty/content")
@@ -86,7 +88,7 @@ for line in catalog.read_text(encoding="utf-8").splitlines():
     ports.update(assigned)
     site_dir = destination / site_id
     content = site_dir / "content"
-    if site_id not in {"webkitty", "ps4webkit", "akella"}:
+    if site_id not in {"webkitty", "ps4webkit", "akella", "snejka"}:
         source = Path("sites") / site_id / "content"
         assert source.is_dir(), f"Missing source for {site_id}"
         assert not any(p.is_symlink() for p in source.rglob("*")), "Symlinks not supported"
@@ -98,6 +100,6 @@ for line in catalog.read_text(encoding="utf-8").splitlines():
                 relative = p.relative_to(content)
                 assert not any(x.startswith(".") or "\\" in x or "\t" in x or "\n" in x for x in relative.parts)
                 out.write(f"{p.stat().st_size}\t{relative.as_posix()}\n")
-assert {"webkitty", "ps4webkit", "akella"} <= ids
+assert {"webkitty", "ps4webkit", "akella", "snejka"} <= ids
 shutil.copyfile(catalog, destination / "catalog.tsv")
 PY
