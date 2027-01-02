@@ -26,6 +26,9 @@ for p in out.glob("*.html"):
     csp = """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">"""
     text = re.sub(r"<head\b[^>]*>", lambda m:m[0]+csp, text, count=1, flags=re.I)
     if p == main:
+        notice = '<aside style="margin:12px 0;padding:14px;border:1px solid #536a98;border-radius:14px;background:#191e2a;color:#f4f6fb"><b>Локальное подключение WebKitty</b><p>Для встроенных сайтов не нужен внешний DNS. Используйте сеть без WAN, DNS 127.0.0.1 / 0.0.0.0 (или 127.0.0.1 в обоих полях, если необходимо). Ранее приведённые внешние DNS и онлайн-адреса относятся к оригинальному материалу, не к локальному режиму. DNS не заменяет блокировку WAN. Уже скачанное обновление может оставаться на консоли.</p></aside>'
+        text, count = re.subn(r'(<main\b[^>]*>)', lambda m:m[0]+notice, text, count=1, flags=re.I)
+        assert count == 1, "Guide main missing"
         # Open all ancestor disclosure panels when returning from any local subpage.
         script = """<script>(function(){function jump(){var id=location.hash.slice(1);if(!id)return;var e=document.getElementById(id);if(!e)return;for(var n=e;n;n=n.parentElement){if(n.tagName==='DETAILS')n.open=true;}e.scrollIntoView();}window.addEventListener('load',jump);window.addEventListener('pageshow',jump);window.addEventListener('hashchange',jump);})();</script>"""
         text = re.sub(r"</body>", lambda m:script+m[0], text, count=1, flags=re.I)

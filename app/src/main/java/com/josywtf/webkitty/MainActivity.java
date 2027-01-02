@@ -70,6 +70,26 @@ public final class MainActivity extends StyledActivity {
         copy = button("Копировать адрес",CONTROL,TEXT,15);
         add(addressCard,copy,0);
 
+        LinearLayout connectionCard = card();
+        add(root,connectionCard,16);
+        add(connectionCard,text("Безопасное локальное подключение",18,TEXT,true),12);
+        add(connectionCard,step("1","Подключите телефон и PS4 к одной сети без интернета. Отключите WAN роутера или запретите PS4 доступ в WAN. Wi-Fi должен оставаться включённым."),12);
+        add(connectionCard,step("2","PS4: Настройки → Сеть → Установить соединение с Интернетом → Wi-Fi или LAN → Специальный."),12);
+        add(connectionCard,text("IP-адрес — автоматически\nИмя хоста DHCP — не указывать\nDNS — вручную",14,TEXT,false),10);
+        TextView dns = text("Основной DNS: 127.0.0.1\nДополнительный DNS: 0.0.0.0",15,ACCENT,true);
+        dns.setTextIsSelectable(true);
+        dns.setTypeface(Typeface.MONOSPACE);
+        dns.setPadding(dp(12),dp(12),dp(12),dp(12));
+        dns.setBackground(shape(CONTROL,0,14));
+        add(connectionCard,dns,10);
+        add(connectionCard,text("Если консоль не принимает 0.0.0.0, попробуйте 127.0.0.1 в обоих полях. MTU — автоматически; прокси — не использовать.",13,MUTED,false),12);
+        add(connectionCard,step("3","Проверка соединения: IP-адрес получен, интернет недоступен. Откройте браузер PS4 и введите адрес сервера из карточки выше."),12);
+        add(connectionCard,step("4","В настройках системы отключите автоматические загрузки обновлений. В настройках энергосбережения отключите подключение к интернету в режиме покоя."),12);
+        TextView warning = text("Важно: DNS сам по себе не гарантирует блокировку обновлений. Не подключайте PS4 к сети с выходом в интернет. Уже скачанное обновление может оставаться на консоли.",13,RED,true);
+        warning.setPadding(dp(12),dp(12),dp(12),dp(12));
+        warning.setBackground(shape(0xff36232a,0xff62404a,14));
+        add(connectionCard,warning,0);
+
         Button instructions = button("Инструкции (обязательно!)",CONTROL,ACCENT,16);
         add(root,instructions,14);
         instructions.setOnClickListener(v -> startActivity(new Intent(this,InstructionsActivity.class)));

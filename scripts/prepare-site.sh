@@ -71,6 +71,8 @@ for line in manifest.read_text(encoding="utf-8").splitlines()[1:]:
         section = line[:-1]
     elif section == "CACHE":
         assert (akella_root / line).is_file(), f"Missing Akella cache resource: {line}"
+# Patch only presentation/network dependencies after verifying the original archive.
+exec(compile(Path("scripts/offline-sites.py").read_text(encoding="utf-8"), "offline-sites.py", "exec"), {"__name__": "__main__"})
 catalog = Path("sites/catalog.tsv")
 destination = root.parent.parent
 ids, ports = set(), set()
