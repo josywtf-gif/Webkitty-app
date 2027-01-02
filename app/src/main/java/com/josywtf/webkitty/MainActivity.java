@@ -71,24 +71,16 @@ public final class MainActivity extends StyledActivity {
         add(addressCard,copy,0);
 
         LinearLayout connectionCard = card();
-        add(root,connectionCard,16);
-        add(connectionCard,text("Безопасное локальное подключение",18,TEXT,true),12);
-        add(connectionCard,step("1","Подключите телефон и PS4 к обычному домашнему Wi-Fi. Интернет на роутере и телефоне отключать не нужно."),12);
-        add(connectionCard,step("2","PS4: Настройки → Сеть → Установить соединение с Интернетом → Wi-Fi или LAN → Специальный."),12);
-        add(connectionCard,text("IP-адрес — автоматически\nИмя хоста DHCP — не указывать\nDNS — вручную",14,TEXT,false),10);
-        TextView dns = text("Основной DNS: 127.0.0.1\nДополнительный DNS: 127.0.0.1",15,ACCENT,true);
+        connectionCard.setPadding(dp(14),dp(12),dp(14),dp(12));
+        add(root,connectionCard,12);
+        add(connectionCard,text("Подключение PS4",16,TEXT,true),6);
+        add(connectionCard,text("Одна сеть Wi-Fi с телефоном. Настройки → Сеть → Специальный.",13,MUTED,false),6);
+        add(connectionCard,text("IP и MTU — авто · DHCP — не указывать\nDNS — вручную · Прокси — нет",13,TEXT,false),6);
+        TextView dns = text("DNS 1 и DNS 2: 127.0.0.1",14,ACCENT,true);
         dns.setTextIsSelectable(true);
-        dns.setTypeface(Typeface.MONOSPACE);
-        dns.setPadding(dp(12),dp(12),dp(12),dp(12));
-        dns.setBackground(shape(CONTROL,0,14));
-        add(connectionCard,dns,10);
-        add(connectionCard,text("DNS указывает на саму PS4. Без локального DNS-сервиса имена сайтов не разрешаются. MTU — автоматически; прокси — не использовать.",13,MUTED,false),12);
-        add(connectionCard,step("3","Проверьте соединение: получение IP — успешно; проверка интернета может завершиться ошибкой. Откройте браузер PS4 и введите IP и порт из карточки выше."),12);
-        add(connectionCard,step("4","В настройках системы отключите автоматические загрузки обновлений. В настройках энергосбережения отключите подключение к интернету в режиме покоя."),12);
-        TextView warning = text("DNS ограничивает разрешение имён, но не блокирует все внешние IP. Для надёжной защиты запретите выход в интернет только для PS4 в настройках роутера, сохранив доступ к локальной сети. Уже скачанное обновление может оставаться на консоли.",13,RED,true);
-        warning.setPadding(dp(12),dp(12),dp(12),dp(12));
-        warning.setBackground(shape(0xff36232a,0xff62404a,14));
-        add(connectionCard,warning,0);
+        add(connectionCard,dns,6);
+        add(connectionCard,text("Отключите автообновления. В браузере PS4 откройте адрес выше.",13,TEXT,false),6);
+        add(connectionCard,text("DNS не гарантирует блокировку обновлений. Надёжнее запретить интернет только для PS4 на роутере.",12,RED,false),0);
 
         Button instructions = button("Инструкции (обязательно!)",CONTROL,ACCENT,16);
         add(root,instructions,14);
