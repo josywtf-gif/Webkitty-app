@@ -35,7 +35,8 @@ jobs:
           apk = Path("app/build/outputs/apk/debug/app-debug.apk")
           with ZipFile(apk) as z:
               names = set(z.namelist())
-              for site in ("webkitty","ps4webkit","akella","snejka"):
+              assert not any(n.startswith('assets/sites/snejka/') for n in names), 'Unexpected Snejka assets'
+              for site in ("webkitty","ps4webkit","akella"):
                   assert f"assets/sites/{site}/content/index.html" in names
                   index = z.read(f"assets/sites/{site}/index.tsv").decode()
                   for line in index.splitlines():
@@ -48,7 +49,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WebKitty-1.0.5
+          name: WebKitty-1.0.6
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish test release
@@ -56,7 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v1.0.5-beta.1 >/dev/null 2>&1; then
-            cp app/build/outputs/apk/debug/app-debug.apk WebKitty-1.0.5-beta.1.apk
-            gh release create v1.0.5-beta.1 WebKitty-1.0.5-beta.1.apk --target "$GITHUB_SHA" --prerelease --title "WebKitty 1.0.5 beta 1" --notes "Четыре встроенных сайта и офлайн-справочник с локальными переходами и архивом аватаров. Snejka содержит локальные копии PS4-хостов; внешние сайты требуют интернета. Проверка на реальной PS4 ещё не выполнена. APK подписан отладочным ключом."
+          if ! gh release view v1.0.6-beta.1 >/dev/null 2>&1; then
+            cp app/build/outputs/apk/debug/app-debug.apk WebKitty-1.0.6-beta.1.apk
+            gh release create v1.0.6-beta.1 WebKitty-1.0.6-beta.1.apk --target "$GITHUB_SHA" --prerelease --title "WebKitty 1.0.6 beta 1" --notes "Три встроенных сайта и офлайн-справочник с локальными переходами и архивом аватаров. Snejka исключён для уменьшения размера APK. Внешние сайты требуют интернета. Проверка на реальной PS4 ещё не выполнена. APK подписан отладочным ключом."
           fi

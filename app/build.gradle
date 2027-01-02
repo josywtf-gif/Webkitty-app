@@ -6,8 +6,8 @@ android {
         applicationId 'com.josywtf.webkitty'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '1.0.5'
+        versionCode 7
+        versionName '1.0.6'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -23,8 +23,6 @@ tasks.named('preBuild').configure {
             !file('src/main/assets/sites/ps4webkit/index.tsv').isFile() ||
             !file('src/main/assets/sites/akella/content/index.html').isFile() ||
             !file('src/main/assets/sites/akella/index.tsv').isFile() ||
-            !file('src/main/assets/sites/snejka/content/index.html').isFile() ||
-            !file('src/main/assets/sites/snejka/index.tsv').isFile() ||
             !file('src/main/assets/guide/WebKitty-guide-final.html').isFile() ||
             !file('src/main/assets/guide/files/PS4-Avatar.rar').isFile()) {
             throw new GradleException('Run bash scripts/prepare-site.sh before building')
